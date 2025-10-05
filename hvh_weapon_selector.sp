@@ -1,13 +1,18 @@
+#include <sourcemod>
 #include <sdktools>
 #include <cstrike>
 #include <menus>
 
-public Plugin:myinfo =
+#pragma semicolon 1
+#pragma newdecls required
+
+public Plugin myinfo =
 {
-    name = "Project Weapon Selector",
-    author = "imi-tat0r and update by Alley",
-    description = "Allows players to set a preference for weapons after CS:GO inventory services got shut down.",
-    version = "v2.0.0"
+	name = "HvH.gg Weapon Selector",
+	author = "imi-tat0r and update by Alley",
+	description = "Allows players to set a preference for weapons after CS:GO inventory services got shut down.",
+	version = "v2.0.0",
+	url = "https://github.com/imi-tat0r/unmatched_snippets"
 };
 
 bool g_bPrefersR8[MAXPLAYERS + 1] = {false};
@@ -50,6 +55,13 @@ public void OnPluginStart()
     HookEvent("player_spawn", Player_Spawn);
 }
 
+void PrintFormattedChat(int client, const char[] message)
+{
+    char buffer[256];
+    Format(buffer, sizeof(buffer), "[\x07HvH.gg\x01] %s", message);
+    PrintToChat(client, buffer);
+}
+
 public void OnClientConnected(int client)
 {
     ResetUserPreference(client);
@@ -77,8 +89,10 @@ public Action HandleSpawn(Handle timer, any userId)
     if (g_iPlayerNotified[client] >= 1)
         return Plugin_Stop;
 
-    PrintToChat(client, " \x07[\x04Alley Project\x01] Type \x07!weapon\x01 to open weapon selection menu");
-    PrintToChat(client, " \x07[\x04Alley Project\x01] Quick commands: \x07!deagle\x01, \x07!r8\x01, \x07!usp\x01, \x07!p2000\x01, \x07!cz\x01, \x07!tec9\x01, \x07!m4a1s\x01, \x07!m4a4\x01");
+    PrintFormattedChat(client, "Use \x07!deagle\x01 or \x07!r8\x01 at any time to set your preference.");
+    PrintFormattedChat(client, "Use \x07!p2000\x01 or \x07!usp\x01 at any time to set your preference.");
+    PrintFormattedChat(client, "Use \x07!tec9\x01/\x07!fiveseven\x01 or \x07!cz\x01 at any time to set your preference.");
+    PrintFormattedChat(client, "Use \x07!m4a1s\x01 or \x07!m4a4\x01 at any time to set your preference.");
 
     ShowCurrentPreferences(client);
     g_iPlayerNotified[client]++;
@@ -90,18 +104,17 @@ void ShowCurrentPreferences(int client)
 {
     char deaglePref[64], uspPref[64], czPref[64], m4Pref[64];
 
-    Format(deaglePref, sizeof(deaglePref), "Heavy Pistol: %s", g_bPrefersR8[client] ? "\x04R8 Revolver" : "\x04Desert Eagle");
-    Format(uspPref, sizeof(uspPref), "CT Pistol: %s", g_bPrefersUSP[client] ? "\x04USP-S" : "\x04P2000");
-    Format(czPref, sizeof(czPref), "Auto Pistol: %s", g_bPrefersCZ[client] ? "\x04CZ75-Auto" : "\x04Tec-9/Five-Seven");
-    Format(m4Pref, sizeof(m4Pref), "M4 Rifle: %s", g_bPrefersM4A1S[client] ? "\x04M4A1-S" : "\x04M4A4");
+    Format(deaglePref, sizeof(deaglePref), "Heavy Pistol: \x07%s", g_bPrefersR8[client] ? "R8 Revolver" : "Desert Eagle");
+    Format(uspPref, sizeof(uspPref), "CT Pistol: \x07%s", g_bPrefersUSP[client] ? "USP-S" : "P2000");
+    Format(czPref, sizeof(czPref), "Auto Pistol: \x07%s", g_bPrefersCZ[client] ? "CZ75-Auto" : "Tec-9/Five-Seven");
+    Format(m4Pref, sizeof(m4Pref), "M4 Rifle: \x07%s", g_bPrefersM4A1S[client] ? "M4A1-S" : "M4A4");
 
-    PrintToChat(client, " \x07[\x04Alley Project\x01] Current preferences:");
-    PrintToChat(client, " \x07[\x04Alley Project\x01] %s", deaglePref);
-    PrintToChat(client, " \x07[\x04Alley Project\x01] %s", uspPref);
-    PrintToChat(client, " \x07[\x04Alley Project\x01] %s", czPref);
-    PrintToChat(client, " \x07[\x04Alley Project\x01] %s", m4Pref);
+    PrintFormattedChat(client, "Current preferences:");
+    PrintFormattedChat(client, deaglePref);
+    PrintFormattedChat(client, uspPref);
+    PrintFormattedChat(client, czPref);
+    PrintFormattedChat(client, m4Pref);
 }
-
 
 public Action Command_Weapon(int client, int args)
 {
@@ -115,8 +128,10 @@ public Action Command_Weapon(int client, int args)
 void ShowMainWeaponMenu(int client)
 {
     Menu menu = new Menu(MainWeaponMenuHandler);
-    menu.SetTitle("Alley Project - Weapon Selection\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\nCurrent Preferences:\n");
 
+    char menuTitle[256];
+    Format(menuTitle, sizeof(menuTitle), "HvH.gg - Weapon Selection\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\nCurrent Preferences:\n");
+    menu.SetTitle(menuTitle);
 
     char deaglePref[64], uspPref[64], czPref[64], m4Pref[64];
 
@@ -208,13 +223,17 @@ public int HeavyPistolMenuHandler(Menu menu, MenuAction action, int client, int 
         if (StrEqual(info, "deagle"))
         {
             g_bPrefersR8[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] Heavy pistol preference set to: \x04Desert Eagle");
+            char msg[128];
+            Format(msg, sizeof(msg), "Heavy pistol preference set to: \x07Desert Eagle");
+            PrintFormattedChat(client, msg);
             ShowHeavyPistolMenu(client);
         }
         else if (StrEqual(info, "r8"))
         {
             g_bPrefersR8[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] Heavy pistol preference set to: \x04R8 Revolver");
+            char msg[128];
+            Format(msg, sizeof(msg), "Heavy pistol preference set to: \x07R8 Revolver");
+            PrintFormattedChat(client, msg);
             ShowHeavyPistolMenu(client);
         }
         else if (StrEqual(info, "back"))
@@ -261,13 +280,17 @@ public int CTPistolMenuHandler(Menu menu, MenuAction action, int client, int cho
         if (StrEqual(info, "p2000"))
         {
             g_bPrefersUSP[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] CT pistol preference set to: \x04P2000");
+            char msg[128];
+            Format(msg, sizeof(msg), "CT pistol preference set to: \x07P2000");
+            PrintFormattedChat(client, msg);
             ShowCTPistolMenu(client);
         }
         else if (StrEqual(info, "usp"))
         {
             g_bPrefersUSP[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] CT pistol preference set to: \x04USP-S");
+            char msg[128];
+            Format(msg, sizeof(msg), "CT pistol preference set to: \x07USP-S");
+            PrintFormattedChat(client, msg);
             ShowCTPistolMenu(client);
         }
         else if (StrEqual(info, "back"))
@@ -314,13 +337,17 @@ public int AutoPistolMenuHandler(Menu menu, MenuAction action, int client, int c
         if (StrEqual(info, "tec9"))
         {
             g_bPrefersCZ[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] Auto pistol preference set to: \x04Tec-9/Five-Seven");
+            char msg[128];
+            Format(msg, sizeof(msg), "Auto pistol preference set to: \x07Tec-9/Five-Seven");
+            PrintFormattedChat(client, msg);
             ShowAutoPistolMenu(client);
         }
         else if (StrEqual(info, "cz"))
         {
             g_bPrefersCZ[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] Auto pistol preference set to: \x04CZ75-Auto");
+            char msg[128];
+            Format(msg, sizeof(msg), "Auto pistol preference set to: \x07CZ75-Auto");
+            PrintFormattedChat(client, msg);
             ShowAutoPistolMenu(client);
         }
         else if (StrEqual(info, "back"))
@@ -367,13 +394,17 @@ public int M4RifleMenuHandler(Menu menu, MenuAction action, int client, int choi
         if (StrEqual(info, "m4a4"))
         {
             g_bPrefersM4A1S[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] M4 rifle preference set to: \x04M4A4");
+            char msg[128];
+            Format(msg, sizeof(msg), "M4 rifle preference set to: \x07M4A4");
+            PrintFormattedChat(client, msg);
             ShowM4RifleMenu(client);
         }
         else if (StrEqual(info, "m4a1s"))
         {
             g_bPrefersM4A1S[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] M4 rifle preference set to: \x04M4A1-S");
+            char msg[128];
+            Format(msg, sizeof(msg), "M4 rifle preference set to: \x07M4A1-S");
+            PrintFormattedChat(client, msg);
             ShowM4RifleMenu(client);
         }
         else if (StrEqual(info, "back"))
@@ -417,7 +448,9 @@ public int QuickSelectMenuHandler(Menu menu, MenuAction action, int client, int 
             g_bPrefersUSP[client] = false;
             g_bPrefersCZ[client] = false;
             g_bPrefersM4A1S[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] All weapons set to: \x04Preset 1");
+            char msg[128];
+            Format(msg, sizeof(msg), "All weapons set to: \x07Preset 1");
+            PrintFormattedChat(client, msg);
         }
         else if (StrEqual(info, "preset2"))
         {
@@ -425,7 +458,9 @@ public int QuickSelectMenuHandler(Menu menu, MenuAction action, int client, int 
             g_bPrefersUSP[client] = true;
             g_bPrefersCZ[client] = true;
             g_bPrefersM4A1S[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] All weapons set to: \x04Preset 2");
+            char msg[128];
+            Format(msg, sizeof(msg), "All weapons set to: \x07Preset 2");
+            PrintFormattedChat(client, msg);
         }
         else if (StrEqual(info, "preset3"))
         {
@@ -433,7 +468,9 @@ public int QuickSelectMenuHandler(Menu menu, MenuAction action, int client, int 
             g_bPrefersUSP[client] = true;
             g_bPrefersCZ[client] = false;
             g_bPrefersM4A1S[client] = false;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] All weapons set to: \x04Preset 3");
+            char msg[128];
+            Format(msg, sizeof(msg), "All weapons set to: \x07Preset 3");
+            PrintFormattedChat(client, msg);
         }
         else if (StrEqual(info, "preset4"))
         {
@@ -441,7 +478,9 @@ public int QuickSelectMenuHandler(Menu menu, MenuAction action, int client, int 
             g_bPrefersUSP[client] = false;
             g_bPrefersCZ[client] = true;
             g_bPrefersM4A1S[client] = true;
-            PrintToChat(client, " \x07[\x04Alley Project\x01] All weapons set to: \x04Preset 4");
+            char msg[128];
+            Format(msg, sizeof(msg), "All weapons set to: \x07Preset 4");
+            PrintFormattedChat(client, msg);
         }
         else if (StrEqual(info, "back"))
         {
@@ -459,23 +498,85 @@ public int QuickSelectMenuHandler(Menu menu, MenuAction action, int client, int 
     return 0;
 }
 
+public Action Command_Deagle(int client, int args)
+{
+    g_bPrefersR8[client] = false;
+    char msg[128];
+    Format(msg, sizeof(msg), "Heavy pistol preference set to: \x07Desert Eagle");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
 
-public Action Command_Deagle(int client, int args) { g_bPrefersR8[client] = false; PrintToChat(client, " \x07[\x04Alley Project\x01] Heavy pistol preference set to: \x04Desert Eagle"); return Plugin_Handled; }
-public Action Command_Revolver(int client, int args) { g_bPrefersR8[client] = true; PrintToChat(client, " \x07[\x04Alley Project\x01] Heavy pistol preference set to: \x04R8 Revolver"); return Plugin_Handled; }
-public Action Command_USP(int client, int args) { g_bPrefersUSP[client] = true; PrintToChat(client, " \x07[\x04Alley Project\x01] CT pistol preference set to: \x04USP-S"); return Plugin_Handled; }
-public Action Command_P2000(int client, int args) { g_bPrefersUSP[client] = false; PrintToChat(client, " \x07[\x04Alley Project\x01] CT pistol preference set to: \x04P2000"); return Plugin_Handled; }
-public Action Command_CZ(int client, int args) { g_bPrefersCZ[client] = true; PrintToChat(client, " \x07[\x04Alley Project\x01] Auto pistol preference set to: \x04CZ75-Auto"); return Plugin_Handled; }
-public Action Command_NotCZ(int client, int args) { g_bPrefersCZ[client] = false; PrintToChat(client, " \x07[\x04Alley Project\x01] Auto pistol preference set to: \x04Tec-9/Five-Seven"); return Plugin_Handled; }
-public Action Command_M4A1S(int client, int args) { g_bPrefersM4A1S[client] = true; PrintToChat(client, " \x07[\x04Alley Project\x01] M4 rifle preference set to: \x04M4A1-S"); return Plugin_Handled; }
-public Action Command_M4A4(int client, int args) { g_bPrefersM4A1S[client] = false; PrintToChat(client, " \x07[\x04Alley Project\x01] M4 rifle preference set to: \x04M4A4"); return Plugin_Handled; }
+public Action Command_Revolver(int client, int args)
+{
+    g_bPrefersR8[client] = true;
+    char msg[128];
+    Format(msg, sizeof(msg), "Heavy pistol preference set to: \x07R8 Revolver");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
 
+public Action Command_USP(int client, int args)
+{
+    g_bPrefersUSP[client] = true;
+    char msg[128];
+    Format(msg, sizeof(msg), "CT pistol preference set to: \x07USP-S");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
+
+public Action Command_P2000(int client, int args)
+{
+    g_bPrefersUSP[client] = false;
+    char msg[128];
+    Format(msg, sizeof(msg), "CT pistol preference set to: \x07P2000");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
+
+public Action Command_CZ(int client, int args)
+{
+    g_bPrefersCZ[client] = true;
+    char msg[128];
+    Format(msg, sizeof(msg), "Auto pistol preference set to: \x07CZ75-Auto");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
+
+public Action Command_NotCZ(int client, int args)
+{
+    g_bPrefersCZ[client] = false;
+    char msg[128];
+    Format(msg, sizeof(msg), "Auto pistol preference set to: \x07Tec-9/Five-Seven");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
+
+public Action Command_M4A1S(int client, int args)
+{
+    g_bPrefersM4A1S[client] = true;
+    char msg[128];
+    Format(msg, sizeof(msg), "M4 rifle preference set to: \x07M4A1-S");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
+
+public Action Command_M4A4(int client, int args)
+{
+    g_bPrefersM4A1S[client] = false;
+    char msg[128];
+    Format(msg, sizeof(msg), "M4 rifle preference set to: \x07M4A4");
+    PrintFormattedChat(client, msg);
+    return Plugin_Handled;
+}
 
 public Action Command_Handler(const char[] command, int client, int args)
 {
     if (args > 1)
     {
-        char com[128] = "[\x04Alley Project\x01] Usage: !";
+        char com[128] = "[\x07HvH.gg\x01] Usage: !";
         StrCat(com, sizeof(com), command);
+        
         ReplyToCommand(client, com);
         return Plugin_Handled;
     }
